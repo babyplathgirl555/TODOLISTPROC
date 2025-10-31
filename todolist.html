@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Organizador - Procuradora</title>
+
+  <!-- Fuente moderna -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- html2pdf (para exportar PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root{
+      --bg1: #f6f8ff;
+      --bg2: #fff6fb;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #6a5acd;
+      --success: #16a34a;
+      --danger: #ef4444;
+      --orange: #f59e0b;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 8px 24px rgba(16,24,40,0.06);
+      --radius: 12px;
+    }
+    [data-theme="dark"]{
+      --bg1: #0f1724;
+      --bg2: #071129;
+      --card: #0b1220;
+      --muted: #94a3b8;
+      --accent: #7c6ef6;
+      --success: #22c55e;
+      --danger: #fb7185;
+      --orange: #f97316;
+      --glass: rgba(255,255,255,0.03);
+      --shadow: 0 8px 20px rgba(2,6,23,0.6);
+    }
+
+    *{box-sizing:border-box;font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    html,body{height:100%;margin:0;background:linear-gradient(160deg,var(--bg1),var(--bg2));color: #0b1220;}
+    [data-theme="dark"] body{color:#e6eef8;}
+
+    .wrap{max-width:1200px;margin:28px auto;padding:20px;}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    .branding{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#50c7e0);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;
+      box-shadow:var(--shadow);
+    }
+    h1{margin:0;font-size:1.3rem}
+    .subtitle{font-size:0.85rem;color:var(--muted);margin-top:4px}
+
+    /* Controls */
+    .controls{display:flex;gap:10px;align-items:center}
+    .controls .btn{
+      background:var(--card);padding:8px 12px;border-radius:10px;border:1px solid rgba(0,0,0,0.04);cursor:pointer;box-shadow:var(--shadow);
+      display:inline-flex;gap:8px;align-items:center;font-weight:600;
+    }
+    .controls .primary{background:linear-gradient(90deg,var(--accent),#4ad0c1);color:white;border:none}
+    .controls input[type="file"]{display:none}
+
+    /* search & stats */
+    .topbar{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    .search{flex:1;display:flex;gap:8px;align-items:center}
+    .search input{flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);background:var(--card)}
+    .stats{display:flex;gap:8px;align-items:center}
+
+    .stat{background:var(--card);padding:8px 12px;border-radius:10px;border:1px solid rgba(0,0,0,0.04);font-weight:600;box-shadow:var(--shadow)}
+    .tog{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:var(--card);border:1px solid rgba(0,0,0,0.04)}
+
+    /* board */
+    .board{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    @media(min-width:1000px){.board{grid-template-columns:1fr 420px}}
+    .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;border:1px solid rgba(0,0,0,0.04)}
+    .panel h3{margin:0;font-size:1rem;color:var(--accent)}
+    .columns{display:flex;gap:12px;margin-top:12px;overflow:auto}
+    .column{min-width:230px;background:linear-gradient(180deg,rgba(255,255,255,0.85),var(--card));padding:12px;border-radius:10px}
+    .column h4{margin:0 0 8px;font-size:0.95rem}
+    .task-card{background:linear-gradient(180deg,#fff,#fbfbff);padding:10px;border-radius:10px;margin-bottom:10px;border:1px solid rgba(0,0,0,0.03);display:flex;gap:8px;align-items:flex-start;transition:transform .12s}
+    .task-card:hover{transform:translateY(-4px)}
+    .task-title{font-weight:600;margin-bottom:6px}
+    .task-meta{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .badge{padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+    .badge.low{background:#ecfccb;color:#365314}
+    .badge.medium{background:#fff7ed;color:#7c2d12}
+    .badge.high{background:#ffe4e6;color:#701a39}
+    .due{padding:6px 8px;border-radius:8px;background:#fff4e6;color:var(--orange);font-weight:700}
+
+    .task-actions{margin-left:auto;display:flex;gap:6px}
+    .icon-btn{background:transparent;border:none;cursor:pointer;font-size:16px;padding:6px;border-radius:8px}
+    .icon-btn.edit{color:var(--accent)}
+    .icon-btn.del{color:var(--danger)}
+
+    .add-mini{display:flex;gap:8px;margin-top:8px}
+    .add-mini input[type="text"]{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)}
+    .add-mini button{padding:8px 10px;border-radius:8px;border:none;background:var(--accent);color:white;cursor:pointer}
+
+    /* right column widgets */
+    .widget{margin-top:12px}
+    .small-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+    .small-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.8),var(--card));border:1px solid rgba(0,0,0,0.03)}
+
+    /* modal */
+    .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,6,23,0.4);z-index:60}
+    .modal .card{background:var(--card);padding:18px;border-radius:14px;width:520px;max-width:94%;box-shadow:var(--shadow);border:1px solid rgba(0,0,0,0.05)}
+    .form-row{display:flex;gap:8px;margin-bottom:10px}
+    .form-row .col{flex:1}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+    input[type="text"],input[type="date"],select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:transparent}
+    textarea{min-height:80px;resize:vertical}
+    .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+
+    .file-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+    .file-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(0,0,0,0.03),transparent)}
+    .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+    .day{padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.9),transparent);text-align:center;font-weight:600}
+    .day .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-top:6px}
+    .overdue{color:var(--danger);font-weight:700}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  /* --- pestañas principales --- */
+.tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.tab-btn {
+  background: var(--card);
+  border: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s;
+  box-shadow: var(--shadow);
+}
+.tab-btn:hover {
+  background: var(--glass);
+}
+.tab-btn.active {
+  background: linear-gradient(90deg, var(--accent), #4ad0c1);
+  color: white;
+}
+.tab-content {
+  display: none;
+  animation: fadeIn 0.4s ease-in-out;
+}
+.tab-content.active {
+  display: block;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+  
+</head>
+<body data-theme="light">
+  <div class="wrap">
+    <header>
+      <div class="branding">
+        <div class="logo">PG</div>
+        <div>
+          <h1>Organizador — Procuraduría</h1>
+          <div class="subtitle">Gestiona expedientes, oficios, audiencias y vencimientos desde una sola vista</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" onclick="openNewTask()">+ Nueva tarea</button>
+        <button class="btn" onclick="exportCSV()">Exportar CSV</button>
+
+        <label class="btn" for="csvFile">Importar CSV</label>
+        <input id="csvFile" type="file" accept=".csv" onchange="handleImportCSV(event)" />
+
+        <button id="pdfBtn" class="btn" onclick="exportPDF()">Exportar PDF</button>
+
+        <div class="tog" title="Modo oscuro">
+          <input id="themeToggle" type="checkbox" /> <label for="themeToggle" style="font-size:13px;color:var(--muted)">Dark</label>
+        </div>
+      </div>
+    </header>
+
+    <div class="topbar">
+      <div class="search">
+        <input id="search" type="text" placeholder="Buscar por título, descripción, expediente..." oninput="render()" />
+      </div>
+
+      <div class="stats">
+        <div class="stat" id="dueToday">Hoy: 0</div>
+        <div class="stat" id="overdue">Vencidas: 0</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('tabTareas')">🗂️ Tareas</button>
+      <button class="tab-btn" onclick="showTab('tabCalendario')">📅 Calendario</button>
+      <button class="tab-btn" onclick="showTab('tabAdjuntos')">📎 Adjuntos</button>
+      <button class="tab-btn" onclick="showTab('tabResumen')">📊 Resumen</button>
+    </div>
+    <main>
+  <div id="tabTareas" class="tab-content active">
+    <div class="board">
+      <section class="panel" aria-labelledby="panel-columns">
+        <h3 id="panel-columns">Tablero</h3>
+        <div style="margin-top:12px">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <!-- Categories selector -->
+            <div style="display:flex;gap:8px;align-items:center">
+              <label style="font-size:13px;color:var(--muted)">Categoría</label>
+              <select id="categoryFilter" onchange="render()" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)">
+                <!-- dynamic -->
+              </select>
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center">
+              <label style="font-size:13px;color:var(--muted)">Ordenar</label>
+              <select id="sortBy" onchange="render()" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)">
+                <option value="date">Fecha</option>
+                <option value="priority">Prioridad</option>
+                <option value="created">Recientes</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="columns" id="columnsArea" style="margin-top:12px">
+            <!-- columns inserted here dynamically -->
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+            <input id="newCatText" type="text" placeholder="Nueva categoría (ej: Demandas)" style="padding:8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)" />
+            <input id="newCatColor" type="color" value="#6a5acd" style="width:48px;height:40px;border-radius:8px;border:1px solid rgba(0,0,0,0.06)" />
+            <button class="btn" onclick="addCategory()">Agregar categoría</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- right: widgets -->
+      <aside style="display:flex;flex-direction:column;gap:12px">
+        <div class="panel widget">
+          <h3>Resumen</h3>
+          <div class="small-list" id="summaryList">
+            <!-- dynamic -->
+          </div>
+        </div>
+
+        <div class="panel widget">
+          <h3>Calendario rápido</h3>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+            <button class="btn" onclick="prevMonth()">◀</button>
+            <div id="calTitle" style="font-weight:700"></div>
+            <button class="btn" onclick="nextMonth()">▶</button>
+            <button class="btn" onclick="toggleCalendar()">Vista lista</button>
+          </div>
+          <div id="calendarGrid" class="calendar" style="margin-top:10px"></div>
+        </div>
+
+        <div class="panel widget">
+          <h3>Adjuntos recientes</h3>
+          <div id="recentFiles" class="small-list"></div>
+        </div>
+      </aside>
+    </main>
+    </div>
+  </div>
+
+  <div id="tabCalendario" class="tab-content">
+    <div class="panel widget">
+      <h3>Calendario completo</h3>
+      <iframe src="https://calendar.google.com/calendar/embed?mode=MONTH&showTitle=0&showPrint=0"
+              style="border:0;width:100%;height:500px;border-radius:12px"></iframe>
+    </div>
+  </div>
+
+  <div id="tabAdjuntos" class="tab-content">
+    <div class="panel widget">
+      <h3>Adjuntos recientes</h3>
+      <div id="recentFilesTab" class="small-list"></div>
+    </div>
+  </div>
+
+  <div id="tabResumen" class="tab-content">
+    <div class="panel widget">
+      <h3>Resumen general</h3>
+      <div id="summaryTab" class="small-list"></div>
+    </div>
+  </div>
+</main>
+
+
+    <footer>Diana Cecilia Sarruf Romero.</footer>
+  </div>
+
+  <!-- Modal (hidden by default) -->
+  <div id="modal" style="display:none" class="modal" aria-hidden="true">
+    <div class="card">
+      <h3 id="modalTitle">Nueva tarea</h3>
+
+      <div style="margin-top:8px">
+        <div class="form-row">
+          <div class="col">
+            <label>Título</label>
+            <input id="t_title" type="text" />
+          </div>
+          <div class="col">
+            <label>Fecha límite</label>
+            <input id="t_due" type="date" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="col">
+            <label>Categoría</label>
+            <select id="t_category"></select>
+          </div>
+          <div class="col">
+            <label>Prioridad</label>
+            <select id="t_priority">
+              <option value="Baja">Baja</option>
+              <option value="Media" selected>Media</option>
+              <option value="Alta">Alta</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:8px">
+          <label>Descripción</label>
+          <textarea id="t_desc" placeholder="Notas, número de expediente, partes, observaciones..."></textarea>
+        </div>
+
+        <div style="margin-top:8px">
+          <label>Adjuntos</label>
+          <input id="t_files" type="file" multiple />
+          <div id="fileList" class="file-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn" onclick="closeModal()">Cancelar</button>
+          <button class="btn primary" onclick="saveTask()">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***********************
+     * Data & Persistence
+     ***********************/
+    const STORAGE_KEY = 'proc_tasks_v2';
+    const CAT_KEY = 'proc_cats_v2';
+    let tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let categories = JSON.parse(localStorage.getItem(CAT_KEY) || '[]');
+
+    // default categories for procuradora (if none)
+    const defaultCats = [
+      { id: 'demandas', name: 'Demandas', color: '#f97316' },
+      { id: 'oficios', name: 'Oficios', color: '#6a5acd' },
+      { id: 'expedientes', name: 'Expedientes', color: '#22c55e' },
+      { id: 'citas', name: 'Citas', color: '#0ea5e9' },
+      { id: 'admin', name: 'Administrativos', color: '#f43f5e' }
+    ];
+    if (categories.length === 0) {
+      categories = defaultCats;
+      localStorage.setItem(CAT_KEY, JSON.stringify(categories));
+    }
+
+    let editingId = null;
+
+    /***********************
+     * Utilities
+     ***********************/
+    function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+    function saveAll(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); localStorage.setItem(CAT_KEY, JSON.stringify(categories)); }
+    function daysDiff(dueDate){
+      if(!dueDate) return null;
+      const today = new Date(); today.setHours(0,0,0,0);
+      const d = new Date(dueDate);
+      d.setHours(0,0,0,0);
+      const diff = Math.round((d - today)/(1000*60*60*24));
+      return diff;
+    }
+    function formatDate(d){ if(!d) return '—'; const dt = new Date(d); return dt.toLocaleDateString(); }
+
+    /***********************
+     * Rendering
+     ***********************/
+    const columnsArea = document.getElementById('columnsArea');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const t_category = document.getElementById('t_category');
+    function populateCategorySelects(){
+      // filters & modal select
+      categoryFilter.innerHTML = '<option value="">Todas</option>';
+      t_category.innerHTML = '';
+      categories.forEach(c=>{
+        const opt = document.createElement('option'); opt.value=c.id; opt.textContent=c.name; categoryFilter.appendChild(opt);
+        const opt2 = document.createElement('option'); opt2.value=c.id; opt2.textContent=c.name; t_category.appendChild(opt2);
+      });
+    }
+
+    function getFilteredTasks(){
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      let list = tasks.slice();
+      if(cat) list = list.filter(t=>t.category===cat);
+      if(q) list = list.filter(t => (t.title||'').toLowerCase().includes(q) || (t.description||'').toLowerCase().includes(q) || (t.expediente||'').toLowerCase().includes(q));
+      // sorting
+      const sortBy = document.getElementById('sortBy').value;
+      if(sortBy==='date') list.sort((a,b)=> (a.due||'') > (b.due||'') ? 1 : -1);
+      if(sortBy==='priority'){
+        const pr={ 'Alta':0,'Media':1,'Baja':2 };
+        list.sort((a,b)=> (pr[a.priority]||3) - (pr[b.priority]||3));
+      }
+      if(sortBy==='created') list.sort((a,b)=> (a.createdAt||'') < (b.createdAt||'') ? 1 : -1);
+      return list;
+    }
+
+    function render(){
+      populateCategorySelects();
+      // create column containers for each category (and an "Sin categoría" fallback)
+      columnsArea.innerHTML = '';
+      const list = getFilteredTasks();
+
+      // For visual grouping, create one column per category plus "Sin categoría"
+      const catsToShow = categories.slice();
+      catsToShow.push({ id:'uncat', name:'Sin categoría', color:'#94a3b8' });
+
+      catsToShow.forEach(cat=>{
+        const col = document.createElement('div'); col.className='column';
+        const header = document.createElement('h4'); header.textContent = cat.name;
+        header.style.display='flex'; header.style.justifyContent='space-between'; header.style.alignItems='center';
+        const colorDot = document.createElement('span'); colorDot.style.width='12px'; colorDot.style.height='12px'; colorDot.style.borderRadius='50%'; colorDot.style.display='inline-block'; colorDot.style.background=cat.color; header.appendChild(colorDot);
+        col.appendChild(header);
+
+        const tasksContainer = document.createElement('div'); tasksContainer.style.marginTop='8px';
+
+        const items = list.filter(t => (t.category||'uncat') === cat.id);
+        items.forEach(t=>{
+          const card = document.createElement('div'); card.className='task-card';
+          // if overdue add class
+          const diff = daysDiff(t.due);
+          const left = document.createElement('div'); left.style.flex='1';
+          const title = document.createElement('div'); title.className='task-title'; title.textContent = t.title || '(Sin título)';
+          left.appendChild(title);
+          const desc = document.createElement('div'); desc.textContent = t.description || ''; desc.style.fontSize='13px'; desc.style.color='var(--muted)'; left.appendChild(desc);
+
+          const meta = document.createElement('div'); meta.className='task-meta';
+
+          const priBadge = document.createElement('div'); priBadge.className='badge ' + (t.priority==='Alta'?'high':t.priority==='Media'?'medium':'low'); priBadge.textContent = t.priority || 'Media';
+          meta.appendChild(priBadge);
+
+          if(t.due){
+            const dueEl = document.createElement('div'); dueEl.className='due'; dueEl.textContent = formatDate(t.due);
+            if(diff < 0) dueEl.classList.add('overdue');
+            meta.appendChild(dueEl);
+          }
+
+          if(t.expediente){
+            const exp = document.createElement('div'); exp.textContent = 'Expediente: ' + t.expediente; exp.style.fontSize='12px';
+            meta.appendChild(exp);
+          }
+
+          left.appendChild(meta);
+          card.appendChild(left);
+
+          // attachments small icon
+          const attachDiv = document.createElement('div'); attachDiv.style.display='flex'; attachDiv.style.flexDirection='column'; attachDiv.style.alignItems='flex-end';
+          if(t.files && t.files.length){
+            const fbtn = document.createElement('button'); fbtn.className='icon-btn'; fbtn.title='Ver adjuntos'; fbtn.textContent='📎';
+            fbtn.onclick = (e)=>{ e.stopPropagation(); showFiles(t.id); };
+            attachDiv.appendChild(fbtn);
+          }
+
+          const actions = document.createElement('div'); actions.className='task-actions';
+          const editBtn = document.createElement('button'); editBtn.className='icon-btn edit'; editBtn.title='Editar'; editBtn.innerHTML='✏️';
+          editBtn.onclick = (e)=>{ e.stopPropagation(); openEditTask(t.id); };
+          const delBtn = document.createElement('button'); delBtn.className='icon-btn del'; delBtn.title='Eliminar'; delBtn.innerHTML='🗑️';
+          delBtn.onclick = (e)=>{ e.stopPropagation(); removeTask(t.id); };
+          actions.appendChild(editBtn); actions.appendChild(delBtn);
+          card.appendChild(actions);
+
+          tasksContainer.appendChild(card);
+        });
+
+        col.appendChild(tasksContainer);
+
+        // quick add at bottom
+        const addMini = document.createElement('div'); addMini.className='add-mini';
+        const addInput = document.createElement('input'); addInput.type='text'; addInput.placeholder='Tarea rápida...';
+        const addBtn = document.createElement('button'); addBtn.textContent='Añadir';
+        addBtn.onclick = ()=>{ if(!addInput.value.trim()) return; tasks.push({ id:uid('t'), title:addInput.value.trim(), description:'', due:null, priority:'Media', category:cat.id==='uncat'?null:cat.id, files:[], createdAt: new Date().toISOString() }); addInput.value=''; saveAll(); render(); };
+        addMini.appendChild(addInput); addMini.appendChild(addBtn);
+        col.appendChild(addMini);
+
+        columnsArea.appendChild(col);
+      });
+
+      // update summary and stats
+      updateSummary();
+      updateStats();
+      populateRecentFiles();
+    }
+
+    function updateStats(){
+      const today = new Date(); today.setHours(0,0,0,0);
+      let dueToday = 0, overdue = 0;
+      tasks.forEach(t=>{
+        if(t.due){
+          const diff = daysDiff(t.due);
+          if(diff === 0) dueToday++;
+          if(diff < 0) overdue++;
+        }
+      });
+      document.getElementById('dueToday').textContent = `Hoy: ${dueToday}`;
+      document.getElementById('overdue').textContent = `Vencidas: ${overdue}`;
+    }
+
+    /***********************
+     * Modal (create/edit)
+     ***********************/
+    const modal = document.getElementById('modal');
+    const fileList = document.getElementById('fileList');
+    document.getElementById('t_files').addEventListener('change', handleFileSelect);
+
+    function openNewTask(){
+      editingId = null;
+      document.getElementById('modalTitle').textContent='Nueva tarea';
+      document.getElementById('t_title').value = '';
+      document.getElementById('t_desc').value = '';
+      document.getElementById('t_due').value = '';
+      document.getElementById('t_priority').value = 'Media';
+      document.getElementById('t_files').value = '';
+      document.getElementById('fileList').innerHTML = '';
+      populateCategorySelects();
+      document.getElementById('t_category').value = categories[0]?.id || '';
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden','false');
+    }
+
+    function openEditTask(id){
+      const t = tasks.find(x=>x.id===id); if(!t) return;
+      editingId = id;
+      document.getElementById('modalTitle').textContent='Editar tarea';
+      document.getElementById('t_title').value = t.title || '';
+      document.getElementById('t_desc').value = t.description || '';
+      document.getElementById('t_due').value = t.due || '';
+      document.getElementById('t_priority').value = t.priority || 'Media';
+      document.getElementById('t_files').value = '';
+      populateCategorySelects();
+      document.getElementById('t_category').value = t.category || '';
+      // show files
+      fileList.innerHTML = '';
+      (t.files||[]).forEach((f, idx)=>{
+        const item = document.createElement('div'); item.className='file-item';
+        item.innerHTML = `<div>${f.name}</div><div><button class="btn" onclick="downloadFile('${id}',${idx})">Abrir</button> <button class="btn" onclick="removeFile('${id}',${idx})">Eliminar</button></div>`;
+        fileList.appendChild(item);
+      });
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden','false');
+    }
+
+    function closeModal(){ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); editingId = null; fileList.innerHTML=''; }
+
+    async function handleFileSelect(e){
+      const files = Array.from(e.target.files || []);
+      for(const f of files){
+        const data = await fileToDataURL(f);
+        const fileObj = { name: f.name, size: f.size, type: f.type, data };
+        // if editing, push to that task's files (but don't save yet)
+        if(editingId){
+          const t = tasks.find(x=>x.id===editingId);
+          if(!t.files) t.files = [];
+          t.files.push(fileObj);
+          // update fileList UI
+          const item = document.createElement('div'); item.className='file-item';
+          item.innerHTML = `<div>${f.name}</div><div><button class="btn" onclick="downloadFile('${editingId}',${t.files.length-1})">Abrir</button> <button class="btn" onclick="removeFile('${editingId}',${t.files.length-1})">Eliminar</button></div>`;
+          fileList.appendChild(item);
+        } else {
+          // temporary hold in modal by adding to a hidden area attached to window
+          if(!window.__pendingFiles) window.__pendingFiles = [];
+          window.__pendingFiles.push(fileObj);
+          const item = document.createElement('div'); item.className='file-item';
+          item.innerHTML = `<div>${f.name}</div><div>Adjunto (pendiente)</div>`;
+          fileList.appendChild(item);
+        }
+      }
+      // reset input
+      e.target.value = '';
+    }
+
+    function fileToDataURL(file){
+      return new Promise((resolve)=>{ const r = new FileReader(); r.onload = ()=>resolve(r.result); r.readAsDataURL(file); });
+    }
+
+    function removeFile(taskId, idx){
+      const t = tasks.find(x=>x.id===taskId); if(!t) return;
+      t.files.splice(idx,1); saveAll(); if(editingId===taskId) openEditTask(taskId); else render();
+    }
+
+    function downloadFile(taskId, idx){
+      const t = tasks.find(x=>x.id===taskId); if(!t || !t.files || !t.files[idx]) return;
+      const f = t.files[idx]; const a = document.createElement('a'); a.href = f.data; a.download = f.name; a.click();
+    }
+
+    function showFiles(taskId){
+      const t = tasks.find(x=>x.id===taskId); if(!t) return;
+      let html = `<h3>Archivos de "${t.title}"</h3>`;
+      (t.files||[]).forEach((f, i)=> html += `<div style="margin:8px 0;display:flex;justify-content:space-between"><div>${f.name}</div><div><button onclick="downloadFile('${taskId}',${i})" class="btn">Abrir</button></div></div>`);
+      const win = window.open('','_blank','width=600,height=400');
+      win.document.body.innerHTML = html;
+    }
+
+    function saveTask(){
+      const title = document.getElementById('t_title').value.trim();
+      if(!title){ alert('La tarea necesita título'); return; }
+      const desc = document.getElementById('t_desc').value.trim();
+      const due = document.getElementById('t_due').value || null;
+      const priority = document.getElementById('t_priority').value;
+      const category = document.getElementById('t_category').value || null;
+      if(editingId){
+        const t = tasks.find(x=>x.id===editingId);
+        t.title = title; t.description = desc; t.due = due; t.priority = priority; t.category = category;
+        // include any pending files
+        if(window.__pendingFiles && window.__pendingFiles.length){
+          t.files = (t.files||[]).concat(window.__pendingFiles); window.__pendingFiles = [];
+        }
+      } else {
+        const newTask = { id: uid('t'), title, description: desc, due, priority, category, files: window.__pendingFiles?window.__pendingFiles:[], createdAt: new Date().toISOString() };
+        tasks.push(newTask);
+        window.__pendingFiles = [];
+      }
+      saveAll(); closeModal(); render();
+    }
+
+    function removeTask(id){
+      if(!confirm('Eliminar la tarea?')) return;
+      tasks = tasks.filter(x=>x.id!==id); saveAll(); render();
+    }
+
+    /***********************
+     * Categories
+     ***********************/
+    function addCategory(){
+      const name = document.getElementById('newCatText').value.trim();
+      const color = document.getElementById('newCatColor').value;
+      if(!name) return alert('Nombre de categoría requerido');
+      const id = name.toLowerCase().replace(/\s+/g,'_') + '_' + Math.random().toString(36).slice(2,5);
+      categories.push({ id, name, color });
+      saveAll(); document.getElementById('newCatText').value=''; render();
+    }
+
+    /***********************
+     * Import / Export CSV
+     ***********************/
+    function exportCSV(){
+      // fields: id,title,description,due,priority,category,files_count,createdAt
+      const rows = [['id','title','description','due','priority','category','files_count','createdAt']];
+      tasks.forEach(t=>{
+        rows.push([t.id, escapeCsv(t.title), escapeCsv(t.description), t.due || '', t.priority || '', t.category || '', (t.files||[]).length, t.createdAt || '']);
+      });
+      const csv = rows.map(r=>r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' }); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'tareas_procuradora.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+    function escapeCsv(s){
+      if(s==null) return '';
+      const ss = String(s).replace(/"/g,'""');
+      if(/[,"]/.test(ss)) return `"${ss}"`;
+      return ss;
+    }
+
+    function handleImportCSV(e){
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev)=>{
+        const lines = ev.target.result.split(/\r?\n/).filter(l=>l.trim());
+        const headers = lines.shift().split(',');
+        lines.forEach(line=>{
+          const cols = parseCsvRow(line);
+          // Mapping by header names
+          const m = {};
+          headers.forEach((h,i)=> m[h.trim()] = cols[i] || '');
+          const t = { id: m.id || uid('t'), title:m.title||'Sin título', description:m.description||'', due:m.due||null, priority:m.priority||'Media', category:m.category||null, files:[], createdAt:m.createdAt||new Date().toISOString() };
+          // if id exists replace
+          const idx = tasks.findIndex(x=>x.id===t.id);
+          if(idx>=0) tasks[idx] = {...tasks[idx], ...t};
+          else tasks.push(t);
+        });
+        saveAll(); render();
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+    function parseCsvRow(row){
+      const res=[]; let cur=''; let inQ=false;
+      for(let i=0;i<row.length;i++){
+        const ch=row[i];
+        if(inQ){
+          if(ch==='"' && row[i+1]==='"'){ cur+='"'; i++; }
+          else if(ch==='"'){ inQ=false; }
+          else cur+=ch;
+        } else {
+          if(ch==='"'){ inQ=true; }
+          else if(ch==','){ res.push(cur); cur=''; }
+          else cur+=ch;
+        }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    /***********************
+     * PDF export
+     ***********************/
+    function exportPDF(){
+      // build a simple report element
+      const container = document.createElement('div');
+      container.style.padding = '16px';
+      container.style.fontFamily = 'Inter, Arial, sans-serif';
+      container.innerHTML = `<h2>Reporte de tareas — ${new Date().toLocaleString()}</h2>`;
+      const tbl = document.createElement('div');
+      tasks.forEach(t=>{
+        const d = document.createElement('div'); d.style.borderBottom='1px solid #ddd'; d.style.padding='8px 0';
+        d.innerHTML = `<strong>${t.title}</strong> — ${t.category ? (categories.find(c=>c.id===t.category)?.name || t.category) : 'Sin categoría'}<br>
+        ${t.description || ''}<br>
+        Vence: ${t.due || '—'} • Prioridad: ${t.priority || 'Media'} • Adjuntos: ${(t.files||[]).length}`;
+        tbl.appendChild(d);
+      });
+      container.appendChild(tbl);
+      const opt = { margin:10, filename: 'reporte_tareas.pdf', image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'} };
+      html2pdf().set(opt).from(container).save();
+    }
+
+    /***********************
+     * Calendar (simple)
+     ***********************/
+    let calDate = new Date();
+    function renderCalendar(){
+      const grid = document.getElementById('calendarGrid'); grid.innerHTML='';
+      const year = calDate.getFullYear(), month = calDate.getMonth();
+      const first = new Date(year, month, 1); const last = new Date(year, month+1, 0);
+      document.getElementById('calTitle').textContent = first.toLocaleString('default',{month:'long',year:'numeric'});
+      // blank start
+      const startDay = first.getDay(); // 0-6
+      for(let i=0;i<startDay;i++){ const d = document.createElement('div'); d.className='day'; d.innerHTML=''; grid.appendChild(d); }
+      for(let day=1; day<=last.getDate(); day++){
+        const d = document.createElement('div'); d.className='day'; d.innerHTML=`<div>${day}</div>`;
+        const full = new Date(year,month,day); full.setHours(0,0,0,0);
+        const dayStr = full.toISOString().slice(0,10);
+        const items = tasks.filter(t=>t.due===dayStr);
+        if(items.length){
+          const dot = document.createElement('div'); dot.className='dot'; dot.style.background = items.some(it=>daysDiff(it.due)<0)?'var(--danger)':'var(--accent)'; d.appendChild(dot);
+          d.title = items.map(it=>it.title).join(', ');
+          d.onclick = ()=>{ document.getElementById('search').value = ''; document.getElementById('categoryFilter').value=''; // show only that date
+            tasks = tasks; document.getElementById('search').value = ''; // reset
+            // set a filter by date by temporarily filtering in render
+            const prevGetFiltered = getFilteredTasks;
+            const original = window.getFilteredTasks;
+            // temporary override: we'll implement simpler: set search to empty and filter by injecting a custom filter var
+            window.__calendarFilter = dayStr;
+            render();
+            setTimeout(()=>{ delete window.__calendarFilter; }, 2000);
+          };
+        }
+        grid.appendChild(d);
+      }
+
+      // adapt rendering to hide others if calendar filter active
+    }
+
+    function prevMonth(){ calDate.setMonth(calDate.getMonth()-1); renderCalendar(); }
+    function nextMonth(){ calDate.setMonth(calDate.getMonth()+1); renderCalendar(); }
+
+    function toggleCalendar(){
+      // in this simple implementation toggle between calendar and list view (just alert)
+      alert('En esta versión la cuadrícula muestra en qué días hay vencimientos. Haz clic en un día para filtrar (temporal).');
+    }
+
+    // Enhance getFilteredTasks to account calendar filter
+    const originalGetFilteredTasks = getFilteredTasks;
+    window.getFilteredTasks = function(){
+      let list = originalGetFilteredTasks();
+      if(window.__calendarFilter){
+        list = list.filter(t=>t.due === window.__calendarFilter);
+      }
+      return list;
+    };
+
+    /***********************
+     * Theme toggle
+     ***********************/
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('change', ()=>{
+      document.body.setAttribute('data-theme', themeToggle.checked ? 'dark' : 'light');
+    });
+
+    /***********************
+     * Init
+     ***********************/
+    function init(){
+      populateCategorySelects();
+      renderCalendar();
+      render();
+      // show last saved theme?
+      document.body.setAttribute('data-theme','light');
+    }
+    init();
+
+    // close modal on outside click
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+
+    // expose some functions to console for debugging
+    window.exportCSV = exportCSV;
+    window.exportPDF = exportPDF;
+    window.openNewTask = openNewTask;
+    window.render = render;
+    /***********************
+ * Tabs Navigation
+ ***********************/
+function showTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  document.querySelector(`.tab-btn[onclick="showTab('${tabId}')"]`).classList.add('active');
+
+  // Actualizar contenido dinámico cuando se abre una pestaña
+  if (tabId === 'tabAdjuntos') populateRecentFiles();
+  if (tabId === 'tabResumen') updateSummary();
+  if (tabId === 'tabCalendario') renderCalendar();
+}
+
+  </script>
+</body>
+</html>
